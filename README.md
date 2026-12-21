@@ -1,6 +1,10 @@
-# WFM Availability Manager — v0.3.1 (in ontwikkeling)
+# WFM Availability Manager — v0.3.2
 
 Nederlandstalige Genesys Cloud Supervisor Client App met Unavailable Times-editor, gepubliceerde roosters, roosterhistorie en inzicht in beschikbare planningsruimte. Vue 3 Composition API, strikt TypeScript, Vite en Tailwind CSS. Geen eigen backend en geen client secret.
+
+## Auditdiagnose v0.3.2
+
+Open een bestaand blok en kies **Historie onderzoeken** om de auditdiensten van Genesys te bekijken. Hiervoor is `audits:audit:view` nodig. Zie [tenantcontrole](docs/AUDIT.md) voor de beperkingen.
 
 ## Versie 0.3
 
