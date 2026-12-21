@@ -101,7 +101,7 @@ it('opent de medewerker op User-ID en neemt exact de geselecteerde week over, me
   ).toHaveLength(1);
   expect(calls.filter((call) => call.path.endsWith('/weeks/2026-12-28/schedules'))).toHaveLength(1);
   expect(manager.scheduleState.value).toBe(
-    'Voor deze medewerker en week is geen gepubliceerd rooster beschikbaar.',
+    'Geen rooster met bevestigde status beschikbaar voor deze week.',
   );
   expect(manager.graphSupported.value).toBe(true);
   expect(manager.graphRows.value[0].intervals).toHaveLength(1);
@@ -176,7 +176,7 @@ it('maakt succesvolle wijzigingen direct ongeldig voor capaciteit en ververst bi
     before + 2,
   );
 });
-it('laadt Original voor een ongepubliceerd rooster zonder ongepubliceerde diensten te laden', async () => {
+it('laadt Original maar geen conceptdiensten zonder bevestigde metadata', async () => {
   const originalFetch = globalThis.fetch;
   vi.stubGlobal(
     'fetch',
@@ -190,7 +190,8 @@ it('laadt Original voor een ongepubliceerd rooster zonder ongepubliceerde dienst
   );
   manager.openEmployeeCalendar('agent-a');
   await settle();
-  expect(manager.selectedSchedule.value).toBe('');
+  expect(manager.selectedSchedule.value).toBe('draft');
+  expect(manager.scheduleError.value).toContain('niet bevestigd');
   expect(manager.comparisonSchedule.value).toBe('draft');
   expect(manager.originalAvailability.value.considered).toBe(false);
   expect(
@@ -470,3 +471,71 @@ it.each(['light', 'dark'])(
     }
   },
 );
+it('opent vanuit roostercontrole hetzelfde concept met Original en actuele overlap', async () => {
+  const base = globalThis.fetch;
+  const concept = { id: 'draft', published: false, weekDate: '2026-12-28' };
+  const published = { ...concept, id: 'live', published: true };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init?: RequestInit) => {
+      if (input.includes('/schedules?')) return json({ entities: [published, concept] });
+      if (input.endsWith('/schedules/draft')) return json(concept);
+      if (input.endsWith('/schedules/live')) return json(published);
+      if (input.endsWith('/agentschedules/query'))
+        return json({
+          result: {
+            agentSchedules: [
+              {
+                user: { id: 'agent-a' },
+                shifts: [{ startDate: '2026-12-28T08:30:00Z', lengthMinutes: 90 }],
+              },
+            ],
+          },
+        });
+      if (input.endsWith('/unavailabletimes/schedules/query'))
+        return json({
+          consideredInScheduleGeneration: true,
+          scheduleGenerationUnavailableTimes: [
+            { timeSpan: { startDate: '2026-12-28T07:00:00Z', lengthMinutes: 30 } },
+          ],
+        });
+      return base(input, init);
+    }),
+  );
+  manager.openEmployeeCalendar('agent-a');
+  await settle();
+  expect(manager.selectedSchedule.value).toBe('live');
+  manager.review.selected.value = 'draft';
+  manager.openReviewCalendar('agent-a');
+  await settle();
+  expect(manager.isDraft.value).toBe(true);
+  expect(manager.selectedSchedule.value).toBe('draft');
+  expect(manager.comparisonSchedule.value).toBe('draft');
+  expect(manager.start.value).toBe('2026-12-28');
+  expect(manager.scheduleRows.value[0].original?.[0].label).toContain('08:00–08:30');
+  expect(manager.scheduleRows.value[0].conflicts?.[0].label).toContain('09:30–10:00');
+  expect(manager.scheduleRows.value[0].difference).toBe('Gewijzigd');
+  manager.selectedSchedule.value = '';
+  await manager.loadSchedule();
+  await settle();
+  expect(manager.scheduleRows.value[0].conflicts).toBeNull();
+  expect(manager.scheduleRows.value[0].original).toBeNull();
+});
+it('valt bij verdwenen concept niet stilzwijgend terug op een gepubliceerd rooster', async () => {
+  const base = globalThis.fetch;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init?: RequestInit) =>
+      input.includes('/schedules?')
+        ? json({ entities: [{ id: 'live', published: true, weekDate: '2026-12-28' }] })
+        : base(input, init),
+    ),
+  );
+  manager.review.selected.value = 'verdwenen';
+  manager.openReviewCalendar('agent-b');
+  await settle();
+  expect(manager.agentId.value).toBe('agent-b');
+  expect(manager.selectedSchedule.value).toBe('');
+  expect(manager.scheduleState.value).toContain('niet meer beschikbaar');
+  expect(manager.scheduleRows.value[0].conflicts).toBeNull();
+});

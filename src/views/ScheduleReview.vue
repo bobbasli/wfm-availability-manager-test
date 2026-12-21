@@ -72,6 +72,15 @@ const total = (list: Interval[]) => duration(Math.round(intervalHours(list) * 60
         Controleer {{ agents.length }} medewerkers
       </button>
     </div>
+    <div v-if="busy && selected" class="space-y-1 text-sm">
+      {{ rows.length }} van {{ agents.length }} medewerkers gecontroleerd
+      <progress
+        class="w-full accent-indigo-600"
+        aria-label="Voortgang roostercontrole"
+        :max="agents.length"
+        :value="rows.length"
+      ></progress>
+    </div>
     <p role="status" class="text-sm">
       {{
         !busy && draftOnly && !candidates.length && options.length
@@ -127,7 +136,14 @@ const total = (list: Interval[]) => duration(Math.round(intervalHours(list) * 60
               :key="r.id"
               class="border-t border-slate-200 dark:border-slate-700 align-top"
             >
-              <th scope="row" class="p-3">{{ r.name }}</th>
+              <th scope="row" class="p-3">
+                <button
+                  class="underline text-left text-indigo-700 dark:text-indigo-300"
+                  @click="manager.openReviewCalendar(r.id)"
+                >
+                  {{ r.name }}
+                </button>
+              </th>
               <td class="p-3">
                 <span v-if="r.changed === null" class="text-muted"
                   >Niet vastgesteld · {{ r.reason }}</span

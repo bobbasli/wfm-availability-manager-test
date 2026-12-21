@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5
+
+- Eén kalenderkeuze voor concept en gepubliceerd rooster, Original per dag en gearceerde dienstconflicten. Doorklik vanuit de roostercontrole behoudt medewerker, week en rooster.
+- Groepen van vier, voortgangsbalk, aftellen en automatische hervatting bij HTTP 429. Alleen het geweigerde leesverzoek wordt opnieuw uitgevoerd.
+
 ## 0.3.4
 
 - Nieuwe alleen-lezen Roostercontrole voor alle medewerkers in de geselecteerde Management Unit. Vergelijkt Original en Latest Saved per week en toont overlap met diensten, ook voor conceptroosters. Filters voor afwijkingen, conflicten en ontbrekende informatie.

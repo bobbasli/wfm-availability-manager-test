@@ -53,7 +53,7 @@ Live Genesys-login, rechten, daadwerkelijke weekrotaties/overrides en historisch
 ## Navigatie en Original/Latest Saved v0.3.1
 `useWeekSelection` is de gedeelde maandagweek voor capaciteit en kalender. `WeekNavigation` verzorgt datumselectie en vorige/volgende week. Een medewerkersknop in CapacityTable geeft een User-ID aan de coordinator, die de kalender opent en onafhankelijke loaders gebundeld start. Lopende identieke aanvragen worden gedeeld; de bestaande selectieversies blijven leidend.
 
-`usePublishedSchedules` vraagt de geselecteerde week op en houdt gepubliceerde kalenderkeuze gescheiden van Original-vergelijkingscontext (ook ongepubliceerd). `availability.ts` bevat de officiële Original-query. De pure helper `availabilityComparison.ts` valideert, verenigt en vergelijkt intervallen per Amsterdamse dag. `UnavailableComparison` presenteert beide datasets en de verschillen. Succesvolle editormutaties melden invalidatie aan de capacity-coordinator, die alleen bij terugkeer ververst. Zie AVAILABILITY_COMPARISON.md voor contracten en beperkingen.
+`usePublishedSchedules` vraagt de geselecteerde week op en synchroniseert vanaf v0.3.5 de kalenderkeuze en Original. `availability.ts` bevat de officiële Original-query. De pure helper `availabilityComparison.ts` valideert, verenigt en vergelijkt intervallen per Amsterdamse dag. `UnavailableComparison` presenteert beide datasets en de verschillen. Succesvolle editormutaties melden invalidatie aan de capacity-coordinator, die alleen bij terugkeer ververst. Zie AVAILABILITY_COMPARISON.md voor contracten en beperkingen.
 
 ## Editor v0.3.3
 
@@ -61,4 +61,4 @@ EditorComparison leest de bestaande managerselectie. De helper editorComparison 
 
 ## Roostercontrole v0.3.4
 
-ScheduleReview gebruikt useScheduleReview met een eigen roosterkeuze naast de gedeelde week en MU. De pure helper scheduleReview berekent verschillen en dienstoverlap onafhankelijk. Conceptdiensten blijven buiten de kalender. De controle start handmatig, bewaart alleen resultaten in geheugen en wist deze bij selectie van een andere MU, week, rooster of sessie en na succesvol opslaan. Een annulering breekt lopende verzoeken af. Capaciteit blijft onafhankelijk.
+ScheduleReview gebruikt useScheduleReview met een eigen roosterkeuze naast de gedeelde week en MU. De pure helper scheduleReview berekent verschillen en dienstoverlap onafhankelijk. Conceptdiensten zijn vanaf v0.3.5 ook alleen-lezen beschikbaar in de kalender. De controle start handmatig, bewaart alleen resultaten in geheugen en wist deze bij selectie van een andere MU, week, rooster of sessie en na succesvol opslaan. Een annulering breekt lopende verzoeken af. Capaciteit blijft onafhankelijk.

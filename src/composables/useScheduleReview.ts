@@ -9,6 +9,23 @@ import { reviewAvailability, shiftsFor } from '../helpers/scheduleReview';
 import type { GenesysEntity } from '../types/genesys';
 import type { ScheduleCandidate } from '../types/availability';
 
+const batchSize = 4;
+const batchPause = 5000;
+function wait(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    signal.throwIfAborted();
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', cancel);
+      resolve();
+    }, ms);
+    function cancel() {
+      clearTimeout(timer);
+      reject(signal.reason);
+    }
+    signal.addEventListener('abort', cancel, { once: true });
+  });
+}
+
 type Row = ReturnType<typeof reviewAvailability> & { id: string; name: string };
 export function useScheduleReview(
   request: RequestFunction,
@@ -83,17 +100,45 @@ export function useScheduleReview(
     current = controller;
     busy.value = true;
     const { signal } = controller;
+    async function pause(until: number, reason: string) {
+      const previous = message.value;
+      while (Date.now() < until) {
+        signal.throwIfAborted();
+        const remaining = until - Date.now();
+        message.value = reason + ' · automatisch verder over ' + Math.ceil(remaining / 1000) + ' s';
+        await wait(Math.min(remaining, 1000), signal);
+      }
+      signal.throwIfAborted();
+      message.value = previous;
+    }
     const api = createScheduleService(async (path, method, body) => {
-      signal.throwIfAborted();
-      const result = await request(
-        path,
-        method,
-        body,
-        AbortSignal.any([signal, AbortSignal.timeout(30000)]),
-        false,
-      );
-      signal.throwIfAborted();
-      return result;
+      for (let retries = 0; ; retries++) {
+        signal.throwIfAborted();
+        try {
+          const result = await request(
+            path,
+            method,
+            body,
+            AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+            false,
+          );
+          signal.throwIfAborted();
+          return result;
+        } catch (error) {
+          signal.throwIfAborted();
+          if (!(error instanceof GenesysHttpError) || error.status !== 429 || retries >= 3)
+            throw error;
+          retryAt = Math.max(Date.now() + 1000, error.retryAt ?? Date.now() + 30000);
+          const source = path.endsWith('/agentschedules/query')
+            ? 'Diensten'
+            : path.endsWith('/unavailabletimes/schedules/query')
+              ? 'Original'
+              : path.endsWith('/unavailabletimes/query')
+                ? 'Latest Saved'
+                : 'Rooster';
+          await pause(retryAt, source + ' · Genesys-verzoeklimiet bereikt');
+        }
+      }
     });
     let failures = 0;
     async function optional(call: Promise<unknown>) {
@@ -147,8 +192,9 @@ export function useScheduleReview(
         message.value = 'Roosterstatus of selectie gewijzigd. Haal de roosters opnieuw op.';
         return;
       }
-      for (let i = 0; i < people.length; i += 10) {
-        const group = people.slice(i, i + 10);
+      for (let i = 0; i < people.length; i += batchSize) {
+        if (i > 0) await pause(Date.now() + batchPause, 'Volgende groep');
+        const group = people.slice(i, i + batchSize);
         const shifts = await optional(
           api.reviewShifts(
             bu,

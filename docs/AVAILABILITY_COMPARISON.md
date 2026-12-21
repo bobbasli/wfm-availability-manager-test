@@ -47,7 +47,7 @@ Beide unavailable-query's vereisen **wfm:unavailableTimes:view**. De weekrooster
 
 De app vraagt `GET .../businessunits/{buId}/weeks/{geselecteerdeMaandag}/schedules?includeOnlyPublished=false`. Volgens Genesys bevat die listing de roosters die de gekozen week overspannen. De brede `recent`-alias wordt niet meer gebruikt: daardoor kan een doorklik niet ongemerkt een rooster uit een andere week selecteren.
 
-De kalenderselectie filtert uitsluitend expliciet gepubliceerde roosters en bevestigt die status opnieuw via metadata. Alleen die roosters mogen groene diensten/activiteiten tonen. Een afzonderlijke selector voor **Original-vergelijking** accepteert ook ongepubliceerde roosters die de API voor deze week en rechten teruggeeft. Die keuze genereert of wijzigt geen rooster en toont geen ongepubliceerde diensten in de kalender. Een vergelijking is dus geen bewijs van publicatie.
+Sinds v0.3.5 delen Original en de kalender één roosterkeuze. Een concept vereist published=false in de lijst en in de opgehaalde metadata met hetzelfde rooster-ID. Bij een afwijkende status worden geen diensten getoond. Een enkel gepubliceerd rooster krijgt voorrang bij automatische selectie. Doorklikken vanuit Roostercontrole kiest uitsluitend het gevraagde rooster. Ontbreekt dit, dan is een nieuwe keuze nodig. Overlap wordt vóór de omzetting naar lokale kloktijden berekend. De kalender gebruikt een vaste 24-uursas waarop het dubbele winteruur dezelfde positie heeft.
 
 ## Vergelijkingsmethode
 

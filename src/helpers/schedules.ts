@@ -1,3 +1,5 @@
+import type { Interval } from '../domain/capacity';
+import { clipped } from './availabilityComparison';
 import { localParts } from '../domain/time';
 import { clockTime } from './calendar';
 import { isRecord, object, responseList, text } from './response';
@@ -73,7 +75,7 @@ export function agentScheduleRows(response: unknown, agentId: string): Record<st
         (object(row.user).id || row.userId || object(row.agent).id || row.agentId) === agentId,
     );
 }
-function spanSegments(
+export function spanSegments(
   value: unknown,
   label: string,
   color: string | null,
@@ -136,4 +138,21 @@ export function scheduleSegments(
       return segments;
     });
   });
+}
+
+export function calendarSpans(
+  periods: Interval[] | null,
+  range: { startDate: string; endDate: string },
+  label: string,
+) {
+  if (!periods) return null;
+  return clipped(periods, Date.parse(range.startDate), Date.parse(range.endDate)).flatMap(
+    ([a, b]) =>
+      spanSegments(
+        { startDate: new Date(a).toISOString(), lengthMinutes: (b - a) / 60000 },
+        label,
+        null,
+        'shift',
+      ),
+  );
 }

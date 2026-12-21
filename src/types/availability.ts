@@ -38,6 +38,9 @@ export interface ScheduleSegment {
   kind: 'shift' | 'activity';
 }
 export interface ScheduleDay extends CalendarDay {
+  original: ScheduleSegment[] | null;
+  conflicts: ScheduleSegment[] | null;
+  difference: string;
   shifts: ScheduleSegment[];
   activities: ScheduleSegment[];
 }

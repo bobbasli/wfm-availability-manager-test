@@ -40,12 +40,6 @@ export function createScheduleService(request: RequestFunction) {
         managementUnitId: mu,
         userIds,
       }),
-    agentSchedule: (bu: string, week: string, id: string, mu: string, agent: string) =>
-      request(`${schedulePath(bu, week, id)}/agentschedules/query`, 'POST', {
-        managementUnitId: mu,
-        userIds: [agent],
-        teamIds: [],
-      }),
   };
 }
 export type AvailabilityService = ReturnType<typeof createAvailabilityService>;
