@@ -38,7 +38,7 @@ De officiële Audit API biedt:
 
 Deze routes vereisen `audits:audit:view`. `AuditLogMessage` bevat onder meer `eventDate`, `action`, `entity`, `entityType`, `user`, `client` en `propertyChanges`. Dat zijn mogelijke bronnen voor een toekomstige historische adapter, maar zij bewijzen op zichzelf geen eerste publicatie of een gebeurtenis op het specifieke beschikbaarheidsblok. De ondersteunde WFM-acties en koppeling van schedule-/block-/agent-ID's moeten via service mapping en tenantvoorbeelden worden bevestigd. Een actor kan bovendien een systeem/client zijn.
 
-Er is geen live service mapping of volledige audithistorie geverifieerd. Een beperkte zoekperiode of het eerste gevonden publish-event mag niet worden gepresenteerd als **de eerste** publicatie ooit. Retentie, pagination, herpublicatie, succesvolle actie, objectscope en volledigheid moeten eerst worden aangetoond. Daarom zijn er geen extra auditcalls en worden geen nieuwe rechten gevraagd.
+Er is geen live service mapping of volledige audithistorie geverifieerd. Een beperkte zoekperiode of het eerste gevonden publish-event mag niet worden gepresenteerd als **de eerste** publicatie ooit. Retentie, pagination, herpublicatie, succesvolle actie, objectscope en volledigheid moeten eerst worden aangetoond. Alleen de handmatige [servicemappingdiagnose](AUDIT.md) is toegevoegd. Er worden geen gebeurtenissen opgehaald.
 
 ## Datumweergave en vergelijking
 

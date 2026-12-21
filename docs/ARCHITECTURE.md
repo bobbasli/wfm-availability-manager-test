@@ -48,7 +48,7 @@ Prettier is uitsluitend ontwikkelgereedschap; `npm run format` en `format:check`
 
 Vite base `./` ondersteunt beide repositorypaden. CI bouwt en test PR's; alleen push naar `main` kan Pages publiceren. De oorspronkelijke bronrepository-main blijft onaangeraakt. De testrepository heeft een afzonderlijke release-PR. Zie [DEPLOYMENT_V03.md](DEPLOYMENT_V03.md).
 
-Live Genesys-login, rechten, daadwerkelijke weekrotaties/overrides en historische planversies blijven acceptatiepunten. Audit Logs zijn niet toegevoegd. Eerste roosterpublicatie en Unavailable Time-historie zijn volgens de huidige endpointcontracten niet beschikbaar; zie HISTORY.md. Een groene test/build vervangt deze live controle niet.
+Live Genesys-login, rechten, daadwerkelijke weekrotaties/overrides en historische planversies blijven acceptatiepunten. De editor leest op verzoek alleen de auditcatalogus via useAuditMapping en services/auditMapping.ts. Zie [auditcontrole](AUDIT.md). Eerste roosterpublicatie en Unavailable Time-historie zijn volgens de huidige endpointcontracten niet beschikbaar; zie HISTORY.md. Een groene test/build vervangt deze live controle niet.
 
 ## Navigatie en Original/Latest Saved v0.3.1
 `useWeekSelection` is de gedeelde maandagweek voor capaciteit en kalender. `WeekNavigation` verzorgt datumselectie en vorige/volgende week. Een medewerkersknop in CapacityTable geeft een User-ID aan de coordinator, die de kalender opent en onafhankelijke loaders gebundeld start. Lopende identieke aanvragen worden gedeeld; de bestaande selectieversies blijven leidend.

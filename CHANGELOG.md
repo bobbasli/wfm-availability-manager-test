@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.3.1 — in ontwikkeling
+## 0.3.2
+
+- In de editor toont **Historie onderzoeken** op verzoek de Genesys-servicemapping. Aanmaak, wijziging en actor blijven onbekend zonder bewijs per blok. Zie [tenantcontrole](docs/AUDIT.md).
+
+## 0.3.1
 - Capaciteit als standaardtab en aanklikbare medewerkersnamen via Genesys User-ID.
 - Gedeelde maandagweek, vorige/volgende week, juiste doorklik over kalenderjaren en automatische onafhankelijke ophaling van beschikbaarheid en weekrooster.
 - Original/Latest Saved-vergelijking met het officiële agentId + schedule{id,weekDate}-contract; false betekent Niet gebruikt, niet volledig beschikbaar.
