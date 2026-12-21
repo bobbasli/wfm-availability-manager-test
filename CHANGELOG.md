@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+
+- Nieuwe alleen-lezen Roostercontrole voor alle medewerkers in de geselecteerde Management Unit. Vergelijkt Original en Latest Saved per week en toont overlap met diensten, ook voor conceptroosters. Filters voor afwijkingen, conflicten en ontbrekende informatie.
+
 ## 0.3.3
 
 - De editor vergelijkt per Amsterdamse dag Original met Latest Saved en markeert het geselecteerde tijdvak. Toegevoegde, verdwenen en netto minuten worden afzonderlijk getoond.

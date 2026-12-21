@@ -59,3 +59,11 @@ Roosterdiscovery gebruikt nu de geselecteerde maandag in **GET .../weeks/{weekId
 ## Handmatige auditdiagnose
 
 Zie [servicemapping, querycontract en tenantcontrole](AUDIT.md). Alleen de algemene servicemapping wordt op verzoek opgehaald.
+
+## Roostercontrole v0.3.4
+
+De weeklijst met includeOnlyPublished=false en de metadata-GET controleren de selectie en publicatiestatus vóór de controle. De roosterstartweek bepaalt het pad en de Original-query. Per tien gebruikers gaat een POST naar het bestaande agentschedules/query met managementUnitId en userIds. Per unieke medewerker volgen de bestaande Latest Saved- en Original-POST. De controle gebruikt de centrale API-client zonder ruwe responsweergave en stopt bij 429. Bij een nieuwe poging geldt Retry-After. Een verzoek heeft een timeout van 30 seconden.
+
+De [officiële SDK-specificatie](https://github.com/MyPureCloud/platform-client-sdk-javascript/blob/753e358798f13f985bfa948d04c98c78c9cf3b06/swagger.json) beschrijft BuAsyncAgentSchedulesQueryResponse met result.agentSchedules. Alleen één passende user.id met een valide shifts-lijst kan een uitspraak over overlap opleveren. Ontbrekende gegevens, een downloadverwijzing of een nog lopende bewerking geven onbekend. Er worden geen downloadlinks gevolgd. Voor concepten is toegang tot ongepubliceerde roosters nodig (controleer wfm:schedule:view), naast wfm:unavailableTimes:view en bestaande toegang tot de MU. Geen auditrechten nodig.
+
+Een conflict is de doorsnede van alle opgeslagen onbeschikbaarheid en de volledige geleverde dienstspanne, inclusief pauzes. Uitsluitend diensten van het gekozen rooster tellen mee. De berekening verenigt perioden en knipt op Amsterdamse weekgrenzen. Er is geen uitspraak over wie wanneer iets heeft gewijzigd. Bij wijzigingen tijdens een controle kan de bron per medewerker verschillen. Herhaal de controle vlak voor publicatie.

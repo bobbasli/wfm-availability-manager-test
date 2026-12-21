@@ -58,3 +58,7 @@ Live Genesys-login, rechten, daadwerkelijke weekrotaties/overrides en historisch
 ## Editor v0.3.3
 
 EditorComparison leest de bestaande managerselectie. De helper editorComparison berekent verschillen op absolute intervallen. useUnavailableEditor bewaart de aangeklikte dag apart van het formulier. Zie [vergelijkingsmethode](AVAILABILITY_COMPARISON.md).
+
+## Roostercontrole v0.3.4
+
+ScheduleReview gebruikt useScheduleReview met een eigen roosterkeuze naast de gedeelde week en MU. De pure helper scheduleReview berekent verschillen en dienstoverlap onafhankelijk. Conceptdiensten blijven buiten de kalender. De controle start handmatig, bewaart alleen resultaten in geheugen en wist deze bij selectie van een andere MU, week, rooster of sessie en na succesvol opslaan. Een annulering breekt lopende verzoeken af. Capaciteit blijft onafhankelijk.

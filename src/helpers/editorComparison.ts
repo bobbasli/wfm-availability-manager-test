@@ -10,7 +10,7 @@ import type {
 } from '../types/availability';
 
 // Inputs are sorted unions of half-open intervals in absolute milliseconds.
-function subtract(source: Interval[], remove: Interval[]): Interval[] {
+export function subtract(source: Interval[], remove: Interval[]): Interval[] {
   const result: Interval[] = [];
   for (const [start, end] of source) {
     let cursor = start;
