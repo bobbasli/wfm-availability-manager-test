@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, type App } from 'vue';
 import { useAvailabilityManager } from '../src/composables/useAvailabilityManager';
+import UnavailableEditor from '../src/components/UnavailableEditor.vue';
 
 let app: App;
 let manager: ReturnType<typeof useAvailabilityManager>;
@@ -364,3 +365,108 @@ it('toont na een geslaagde PATCH geen oude Latest Saved-data als opnieuw ophalen
   expect(manager.capacityDirty.value).toBe(true);
   expect(manager.availabilityComparison.value[0].latest).toBe('Gegevens niet beschikbaar');
 });
+
+it('behoudt de aangeklikte nachtdag en opgeslagen tijden bij formulierwijzigingen', async () => {
+  manager.openEmployeeCalendar('agent-a');
+  await settle();
+  const block = {
+    id: 'night',
+    timeSpan: { startDate: '2026-12-28T22:00:00Z', lengthMinutes: 180 },
+  };
+  manager.lastResponse.value = { entities: [block] };
+  manager.openEditor(manager.graphRows.value[1].intervals[0]);
+  expect(manager.editorDate.value).toBe('2026-12-29');
+  expect(manager.draft.value?.fromDate).toBe('2026-12-28');
+  if (manager.draft.value) manager.draft.value.fromDate = '2026-12-27';
+  expect(manager.editorDate.value).toBe('2026-12-29');
+  expect(manager.editor.value?.timeSpan).toEqual(block.timeSpan);
+  manager.openEmployeeCalendar('agent-b');
+  expect(manager.editor.value).toBeNull();
+  expect(manager.editorDate.value).toBe('');
+});
+
+it('negeert late Original bij wisseling van vergelijkingsrooster in de editor', async () => {
+  let resolve!: (response: Response) => void;
+  const base = globalThis.fetch;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init?: RequestInit) => {
+      if (input.includes('/schedules?'))
+        return json({
+          entities: ['one', 'two'].map((id) => ({ id, weekDate: '2026-12-28', published: false })),
+        });
+      if (
+        input.endsWith('/unavailabletimes/schedules/query') &&
+        String(init?.body).includes('"one"')
+      )
+        return new Promise<Response>((done) => {
+          resolve = done;
+        });
+      return base(input, init);
+    }),
+  );
+  manager.openEmployeeCalendar('agent-a');
+  await settle();
+  manager.openEditor(manager.graphRows.value[0].intervals[0]);
+  manager.comparisonSchedule.value = 'one';
+  manager.comparisonSchedule.value = 'two';
+  await settle();
+  resolve(json({ consideredInScheduleGeneration: true, scheduleGenerationUnavailableTimes: [] }));
+  await settle();
+  expect(manager.originalAvailability.value.considered).toBe(false);
+  expect(manager.comparisonSchedule.value).toBe('two');
+  expect(manager.editor.value?.id).toBe('synthetic-block');
+});
+
+it.each(['light', 'dark'])(
+  'toont uitsluitend opgeslagen daggegevens en historie van het vergelijkingsrooster (%s)',
+  async (theme) => {
+    manager.openEmployeeCalendar('agent-a');
+    await settle();
+    manager.comparisonCandidates.value = [
+      {
+        id: 'draft',
+        weekId: '2026-12-28',
+        name: 'Concept',
+        raw: { id: 'draft', published: false, metadata: { dateCreated: '2026-12-01T10:00:00Z' } },
+      },
+    ];
+    manager.selectedSchedule.value = 'other';
+    manager.scheduleDiagnostics.value = {
+      scheduleId: 'other',
+      agentId: 'agent-a',
+      resolvedWeekId: '2026-12-28',
+      schedule: {},
+      metadata: { id: 'other', metadata: { dateModified: '2026-12-02T10:00:00Z' } },
+    };
+    manager.comparisonSchedule.value = 'draft';
+    await settle();
+    manager.openEditor(manager.graphRows.value[0].intervals[0]);
+    const root = document.createElement('div');
+    root.className = theme;
+    const view = createApp(UnavailableEditor, { manager });
+    view.mount(root);
+    try {
+      expect(root.textContent).toContain('Niet gebruikt');
+      expect(root.textContent).toContain('Ongepubliceerd');
+      expect(root.textContent).toContain('01-12-2026 11:00');
+      expect(root.textContent).not.toContain('02-12-2026');
+      expect(root.querySelectorAll('details[open]')).toHaveLength(0);
+      manager.originalData.value = {
+        consideredInScheduleGeneration: true,
+        scheduleGenerationUnavailableTimes: [],
+      };
+      await nextTick();
+      const panel = root.querySelector('section');
+      expect(panel?.textContent).toContain('Alleen in Latest Saved');
+      expect(panel?.textContent).toContain('09:00–10:00');
+      const saved = panel?.textContent;
+      if (manager.draft.value) manager.draft.value.toTime = '13:00';
+      await nextTick();
+      expect(panel?.textContent).toBe(saved);
+      expect(calls.some((c) => c.path.includes('/audits/'))).toBe(false);
+    } finally {
+      view.unmount();
+    }
+  },
+);

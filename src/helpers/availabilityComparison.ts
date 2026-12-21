@@ -38,7 +38,7 @@ export function readOriginalAvailability(value: unknown): OriginalAvailability {
     reason: periods === null ? 'Oorspronkelijke tijdvakken ontbreken of zijn ongeldig.' : null,
   };
 }
-function clipped(periods: Interval[], start: number, end: number): Interval[] {
+export function clipped(periods: Interval[], start: number, end: number): Interval[] {
   return unionIntervals(periods.map(([a, b]) => [Math.max(a, start), Math.min(b, end)]));
 }
 function label(periods: Interval[] | null, end: number): string {

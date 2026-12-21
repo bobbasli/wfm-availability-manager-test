@@ -39,7 +39,8 @@ export function useUnavailableEditor(context: EditorContext, service: Availabili
       throw Error('Ongeldige duur van het tijdvak.');
     return { startDate: new Date(from).toISOString(), lengthMinutes };
   }
-  function openEditor(slot: { original?: unknown } | null) {
+  const editorDate = ref('');
+  function openEditor(slot: { original?: unknown; date?: string } | null) {
     if (!context.agentId.value || !context.token.value || saving.value) return;
     const original = slot?.original ? readUnavailableBlock(slot.original) : null;
     if (slot?.original && !original) {
@@ -56,6 +57,7 @@ export function useUnavailableEditor(context: EditorContext, service: Availabili
       editorAgent = context.agentId.value;
       editorCurrent = context.snapshot();
       editor.value = original;
+      editorDate.value = slot?.date ?? from.date;
       draft.value = {
         fromDate: from.date,
         fromTime: from.time,
@@ -69,6 +71,7 @@ export function useUnavailableEditor(context: EditorContext, service: Availabili
   }
   function closeEditor() {
     editor.value = null;
+    editorDate.value = '';
     draft.value = null;
     editorAgent = null;
     editorCurrent = null;
@@ -133,5 +136,15 @@ export function useUnavailableEditor(context: EditorContext, service: Availabili
       saving.value = false;
     }
   }
-  return { editor, draft, saving, editError, draftValid, openEditor, closeEditor, submitChange };
+  return {
+    editor,
+    editorDate,
+    draft,
+    saving,
+    editError,
+    draftValid,
+    openEditor,
+    closeEditor,
+    submitChange,
+  };
 }

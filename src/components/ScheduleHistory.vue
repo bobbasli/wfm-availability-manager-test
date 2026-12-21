@@ -9,9 +9,9 @@ defineProps<{ history: ScheduleHistory }>();
 <template>
   <section
     class="surface-muted border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-2 text-sm"
-    aria-labelledby="schedule-history-title"
+    aria-label="Roosterhistorie"
   >
-    <h3 id="schedule-history-title" class="font-semibold">Roosterhistorie</h3>
+    <h3 class="font-semibold">Roosterhistorie</h3>
     <dl class="grid sm:grid-cols-2 gap-2">
       <div>
         <dt class="text-muted">Aangemaakt op — rooster</dt>
