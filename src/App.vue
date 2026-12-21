@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ScheduleReview from './views/ScheduleReview.vue';
 import AppHeader from './components/AppHeader.vue';
 import EmployeeSelection from './components/EmployeeSelection.vue';
 import UnavailableEditor from './components/UnavailableEditor.vue';
@@ -75,9 +76,18 @@ const { dark, toggleTheme } = useTheme();
         >
           Capaciteit &amp; beschikbaarheid
         </button>
+        <button
+          :aria-pressed="activeTab === 'review'"
+          @click="activeTab = 'review'"
+          :class="activeTab === 'review' ? 'tab-active' : 'tab-idle'"
+          class="rounded-lg px-4 py-2 font-semibold shadow-sm"
+        >
+          Roostercontrole
+        </button>
       </nav>
       <CalendarView v-show="activeTab === 'calendar'" :manager="manager" />
       <CapacityView v-show="activeTab === 'capacity'" :manager="manager" />
+      <ScheduleReview v-if="activeTab === 'review'" :manager="manager" />
       <UnavailableEditor :manager="manager" />
       <section class="panel p-5">
         <h2 class="text-lg font-semibold mb-3">API-diagnose</h2>
@@ -95,7 +105,7 @@ const { dark, toggleTheme } = useTheme();
       </section>
     </main>
     <footer class="text-center text-xs text-muted py-6">
-      WFM Availability Manager v0.3.3 · Geen eigen backend
+      WFM Availability Manager v0.3.4 · Geen eigen backend
     </footer>
   </div>
 </template>

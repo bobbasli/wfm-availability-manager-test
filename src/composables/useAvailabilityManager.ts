@@ -1,3 +1,4 @@
+import { useScheduleReview } from './useScheduleReview';
 import { useAuditMapping } from './useAuditMapping';
 import { computed, onMounted, ref, watch } from 'vue';
 import { createGenesysApi } from '../services/genesysApi';
@@ -62,6 +63,15 @@ export function useAvailabilityManager() {
     request: client.request,
     week,
   });
+  const review = useScheduleReview(client.request, {
+    businessUnit,
+    managementUnit,
+    agents,
+    token,
+    region,
+    start,
+    end,
+  });
   const editor = useUnavailableEditor(
     {
       agentId,
@@ -73,6 +83,7 @@ export function useAvailabilityManager() {
       report: setStatus,
       refresh: loadUnavailable,
       onSaved: (id) => {
+        review.reset();
         if (agentId.value === id) lastResponse.value = null;
         if (agents.value.some((agent) => agent.id === id)) {
           capacityDirty.value = true;
@@ -333,6 +344,7 @@ export function useAvailabilityManager() {
   });
   return {
     auditMapping,
+    review,
     activeTab,
     weekError,
     moveWeek,

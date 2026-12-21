@@ -26,6 +26,7 @@ export function createGenesysApi(config: GenesysApiConfig) {
     method: GenesysApiMethod = 'GET',
     body?: unknown,
     signal?: AbortSignal,
+    diagnostic = true,
   ): Promise<unknown> => {
     const region = validateRegion(config.region());
     const token = config.token();
@@ -56,7 +57,7 @@ export function createGenesysApi(config: GenesysApiConfig) {
     }
     if (config.token() !== token || config.region() !== region)
       throw new Error('Sessie gewijzigd tijdens ophalen.');
-    if (!path.startsWith('/api/v2/audits/'))
+    if (diagnostic && !path.startsWith('/api/v2/audits/'))
       config.onResponse({ status: response.status, method, path, response: data });
     if (response.status === 401 && config.token() === token && config.region() === region)
       config.onUnauthorized();

@@ -1,7 +1,7 @@
 import type { Ref } from 'vue';
 import type { GenesysEntity } from './genesys';
 
-export type ActiveTab = 'calendar' | 'capacity';
+export type ActiveTab = 'calendar' | 'capacity' | 'review';
 export type SelectionSnapshot = () => () => boolean;
 export type StatusReporter = (message: string, isError?: boolean) => void;
 export interface SelectionContext {
