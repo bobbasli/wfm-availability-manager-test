@@ -1,10 +1,14 @@
-# WFM Availability Manager — v0.3.2
+# WFM Availability Manager — v0.3.3
 
 Nederlandstalige Genesys Cloud Supervisor Client App met Unavailable Times-editor, gepubliceerde roosters, roosterhistorie en inzicht in beschikbare planningsruimte. Vue 3 Composition API, strikt TypeScript, Vite en Tailwind CSS. Geen eigen backend en geen client secret.
 
+## Roostervergelijking v0.3.3
+
+Kies een vergelijkingsrooster in de kalender en open een rood tijdvak. De tijdlijn vergelijkt de opgeslagen perioden op de aangeklikte dag. De omlijning markeert je selectie. Open de historie voor de beschikbare roosterdatums. [Methode en grenzen](docs/AVAILABILITY_COMPARISON.md).
+
 ## Auditdiagnose v0.3.2
 
-Open een bestaand blok en kies **Historie onderzoeken** om de auditdiensten van Genesys te bekijken. Hiervoor is `audits:audit:view` nodig. Zie [tenantcontrole](docs/AUDIT.md) voor de beperkingen.
+Open een bestaand blok, vouw **Geavanceerde diagnose** uit en kies **Historie onderzoeken** om de auditdiensten van Genesys te bekijken. Hiervoor is `audits:audit:view` nodig. Zie [tenantcontrole](docs/AUDIT.md) voor de beperkingen.
 
 ## Versie 0.3
 

@@ -11,7 +11,7 @@ De officiële [Swagger-specificatie](https://github.com/MyPureCloud/platform-cli
 
 ## Diagnose in de editor
 
-Open een bestaand blok en kies **Historie onderzoeken**. Alleen GET /api/v2/audits/query/servicemapping wordt aangeroepen. Klap een dienst open om de exacte entiteiten en acties te zien. De catalogus is tenantbreed, zonder filter op medewerker, blok of periode. Het schema is services[] met name en entities[], elk met name en actions[] van strings. Er is geen paginering voor de mapping. Een ontbrekend veld maakt de diagnose onvolledig. Een vermelding bewijst alleen welke namen beschikbaar zijn.
+Open een bestaand blok, vouw **Geavanceerde diagnose** uit en kies **Historie onderzoeken**. Alleen GET /api/v2/audits/query/servicemapping wordt aangeroepen. Klap een dienst open om de exacte entiteiten en acties te zien. De catalogus is tenantbreed, zonder filter op medewerker, blok of periode. Het schema is services[] met name en entities[], elk met name en actions[] van strings. Er is geen paginering voor de mapping. Een ontbrekend veld maakt de diagnose onvolledig. Een vermelding bewijst alleen welke namen beschikbaar zijn.
 
 De gegevens blijven in het geheugen van de geopende editor. De API-diagnose ontvangt geen auditpayload. Eén aanvraag tegelijk, afbreken na 15 seconden of bij selectiewissel, geen automatische herhaling. Bij 403 laat een bevoegde beheerder de controle uitvoeren. Bij 429 wacht de app bij een nieuwe poging op Retry-After. Een verlopen sessie valt onder de bestaande centrale 401-afhandeling.
 

@@ -12,7 +12,7 @@ export function useDialogFocus(open: Ref<unknown>) {
   function trapDialogFocus(event: KeyboardEvent) {
     const items = [
       ...(dialog.value?.querySelectorAll<HTMLElement>(
-        'button:not(:disabled),input:not(:disabled),textarea:not(:disabled)',
+        'button:not(:disabled),input:not(:disabled),textarea:not(:disabled),details > summary',
       ) ?? []),
     ];
     const first = items[0],

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3
+
+- De editor vergelijkt per Amsterdamse dag Original met Latest Saved en markeert het geselecteerde tijdvak. Toegevoegde, verdwenen en netto minuten worden afzonderlijk getoond.
+- Roosterhistorie blijft gescheiden van blokhistorie. De handmatige auditcontrole staat onder Geavanceerde diagnose. Geen extra API-verzoeken of rechten voor de vergelijking.
+
 ## 0.3.2
 
 - In de editor toont **Historie onderzoeken** op verzoek de Genesys-servicemapping. Aanmaak, wijziging en actor blijven onbekend zonder bewijs per blok. Zie [tenantcontrole](docs/AUDIT.md).

@@ -84,3 +84,15 @@ JavaScript SDK commit `12c531f528e6445b6d5947ce22ef27125d195835`:
 - [Endpointdocumentatie en rechten](https://github.com/MyPureCloud/platform-client-sdk-javascript/blob/12c531f528e6445b6d5947ce22ef27125d195835/build/docs/WorkforceManagementApi.md#postWorkforcemanagementBusinessunitUnavailabletimesSchedulesQuery)
 
 Zie ook [HISTORY.md](HISTORY.md) voor de veldmatrix van historie en auditbeperkingen.
+
+## Editor v0.3.3
+
+De aangeklikte kalenderdag blijft vast bij bewerken, ook bij het tweede deel van een nachtblok. De tijdlijn gebruikt de bestaande selectie en opgeslagen response. De editor doet geen extra aanroepen. Na een geslaagde PATCH wordt Latest Saved opnieuw opgehaald. Bij annuleren blijven de opgeslagen gegevens en capaciteitscache intact.
+
+De daggrenzen zijn Amsterdamse middernachten, dus de schaal beslaat 23, 24 of 25 echte uren. Bij het dubbele winteruur onderscheiden CEST en CET de twee instanties. Per bron worden perioden afgeknipt en verenigd. Toegevoegd is Latest Saved minus Original, verdwenen is de omgekeerde verzameling. Het netto verschil is de duur van toegevoegd minus verdwenen. De dagstatus vergelijkt de volledige verenigingen. De omlijning geeft het aangeklikte blok aan, ook binnen een samengevoegde periode. Bij nul overlap met Original krijgt dat blok apart het label ‘Alleen in Latest Saved’. Volledig verdwenen blokken zijn alleen via de dagvergelijking zichtbaar omdat er geen actueel blok meer is om te openen.
+
+Voor het vergelijkingsrooster gebruiken we de datum en eventuele weekCount uit de weeklijst. Buiten de startweek is een aantoonbare dekking vereist. De medewerkerdatum wordt alleen uit het geladen rooster overgenomen als het geselecteerde rooster overeenkomt met de vergelijking. Voor een ander rooster kunnen alleen de eigen lijstmetadata worden getoond. Ongepubliceerde roosters leveren geen kalenderdiensten.
+
+### Meerdere historische roosters
+
+Gecontroleerd in de [officiële SDK 268.1.0 en Swagger](https://github.com/MyPureCloud/platform-client-sdk-javascript/blob/753e358798f13f985bfa948d04c98c78c9cf3b06/swagger.json). BuScheduleListItem kan meerdere kandidaten voor dezelfde week opleveren. ScheduleGenerationResultSummary bevat onder meer runId en failed. De versiegegevens dateCreated en dateModified bewijzen geen generatiemoment. QueryAgentScheduleUnavailableTimesResponse bevat de gebruiksindicator en perioden, zonder historische versie-ID per blok of garantie van onafhankelijke momentopnamen. Daarom bepalen we geen eerste verschil tussen generaties. De tenantmapping van WorkforceManagement vermeldde geen afzonderlijke Unavailable Time-entiteit. De handmatige auditdiagnose blijft optioneel en staat standaard dicht.
