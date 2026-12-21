@@ -11,11 +11,21 @@ const readMessage = (response: unknown): string => {
   }
   return JSON.stringify(response).slice(0, 250);
 };
+export class GenesysHttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly retryAt?: number,
+  ) {
+    super(message);
+  }
+}
 export function createGenesysApi(config: GenesysApiConfig) {
   const request: RequestFunction = async (
     path: string,
     method: GenesysApiMethod = 'GET',
     body?: unknown,
+    signal?: AbortSignal,
   ): Promise<unknown> => {
     const region = validateRegion(config.region());
     const token = config.token();
@@ -30,6 +40,7 @@ export function createGenesysApi(config: GenesysApiConfig) {
       throw new Error('Ongeldig Genesys API-pad.');
     const response = await fetch(destination.href, {
       method,
+      signal,
       headers: {
         Authorization: `Bearer ${token}`,
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
@@ -45,15 +56,28 @@ export function createGenesysApi(config: GenesysApiConfig) {
     }
     if (config.token() !== token || config.region() !== region)
       throw new Error('Sessie gewijzigd tijdens ophalen.');
-    config.onResponse({ status: response.status, method, path, response: data });
+    if (!path.startsWith('/api/v2/audits/'))
+      config.onResponse({ status: response.status, method, path, response: data });
     if (response.status === 401 && config.token() === token && config.region() === region)
       config.onUnauthorized();
-    if (response.status === 429)
-      throw new Error(
-        `Genesys-verzoeklimiet bereikt. Probeer opnieuw${response.headers.get('Retry-After') ? ' na ' + response.headers.get('Retry-After') + ' seconden' : ' na een korte wachttijd'}.`,
+    if (response.status === 429) {
+      const header = response.headers.get('Retry-After')?.trim() ?? '';
+      const now = Date.now();
+      const until = /^\d+$/.test(header) ? now + Number(header) * 1000 : Date.parse(header);
+      const seconds = Number.isFinite(until)
+        ? Math.max(0, Math.ceil((until - now) / 1000))
+        : undefined;
+      throw new GenesysHttpError(
+        response.status,
+        `Genesys-verzoeklimiet bereikt. Probeer opnieuw na ${seconds === undefined ? 'een korte wachttijd' : seconds + ' seconden'}.`,
+        seconds === undefined ? undefined : until,
       );
+    }
     if (!response.ok)
-      throw new Error(`${method} ${path}: HTTP ${response.status} – ${readMessage(data)}`);
+      throw new GenesysHttpError(
+        response.status,
+        `${method} ${path}: HTTP ${response.status} – ${readMessage(data)}`,
+      );
     if (!data || typeof data !== 'object') throw new Error('Onverwachte Genesys API-response.');
     return data;
   };

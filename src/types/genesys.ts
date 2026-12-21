@@ -24,6 +24,7 @@ export type RequestFunction = (
   path: string,
   method?: GenesysApiMethod,
   body?: unknown,
+  signal?: AbortSignal,
 ) => Promise<unknown>;
 
 export interface AssignmentResult {

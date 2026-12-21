@@ -1,3 +1,4 @@
+import { useAuditMapping } from './useAuditMapping';
 import { computed, onMounted, ref, watch } from 'vue';
 import { createGenesysApi } from '../services/genesysApi';
 import { createAvailabilityService } from '../services/availability';
@@ -81,6 +82,14 @@ export function useAvailabilityManager() {
     },
     service,
   );
+  const auditMapping = useAuditMapping(client.request, [
+    editor.editor,
+    agentId,
+    token,
+    region,
+    businessUnit,
+    managementUnit,
+  ]);
   const availabilityComparison = computed(() => {
     try {
       return compareAvailability(
@@ -323,6 +332,7 @@ export function useAvailabilityManager() {
     }
   });
   return {
+    auditMapping,
     activeTab,
     weekError,
     moveWeek,

@@ -55,3 +55,7 @@ De bestaande endpoints zijn ongewijzigd. `services/availability.ts` bevat nu de 
 De aanvullende **POST /api/v2/workforcemanagement/businessunits/{businessUnitId}/unavailabletimes/schedules/query** gebruikt `{agentId, schedule:{id,weekDate}}`. `weekDate` is de startweek van het rooster (ook bij meerweekse roosters), niet noodzakelijk de geselecteerde kalenderweek. De response bevat `consideredInScheduleGeneration` en `scheduleGenerationUnavailableTimes[]` met `timeSpan` en `notes`. False betekent Niet gebruikt. Het endpoint vereist `wfm:unavailableTimes:view`. Er zijn geen blokhistorie- of publicatietijdstempels.
 
 Roosterdiscovery gebruikt nu de geselecteerde maandag in **GET .../weeks/{weekId}/schedules?includeOnlyPublished=false**, niet recent. Deze route bevat volgens het officiële contract roosters die de geselecteerde week overspannen. De kalender blijft expliciet gepubliceerde roosters eisen; een aparte Original-selector mag ongepubliceerde context gebruiken. [Exacte modellen, bronnen, verwerking en live beperkingen](AVAILABILITY_COMPARISON.md).
+
+## Handmatige auditdiagnose
+
+Zie [servicemapping, querycontract en tenantcontrole](AUDIT.md). Alleen de algemene servicemapping wordt op verzoek opgehaald.

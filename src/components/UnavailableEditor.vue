@@ -15,6 +15,7 @@ const {
   draftValid,
   editError,
 } = props.manager;
+const { services, pending, message, inspect } = props.manager.auditMapping;
 const { dialog: editorDialog, trapDialogFocus } = useDialogFocus(draft);
 </script>
 <template>
@@ -44,6 +45,25 @@ const { dialog: editorDialog, trapDialogFocus } = useDialogFocus(draft);
         gegevens voor opslaan.
       </p>
       <AvailabilityHistory v-if="editor" :block="editor" :schedule="scheduleHistory" />
+      <section v-if="editor" class="space-y-2 text-sm" aria-label="Auditdiagnose">
+        <button type="button" class="btn-secondary" :disabled="pending" @click="inspect">
+          Historie onderzoeken
+        </button>
+        <p>
+          Controleert alleen welke auditdiensten Genesys vermeldt. Er worden geen gebeurtenissen of
+          persoonsgegevens opgevraagd.
+        </p>
+        <p role="status">{{ message }}</p>
+        <div v-if="services.length" class="max-h-48 overflow-auto break-words">
+          <details v-for="(service, index) in services" :key="index">
+            <summary class="cursor-pointer">{{ service.name }}</summary>
+            <p v-for="(entity, i) in service.entities" :key="i">
+              {{ entity.name }} — {{ entity.actions.join(', ') || 'Geen acties vermeld' }}
+            </p>
+            <p v-if="!service.entities.length">Geen entiteiten vermeld</p>
+          </details>
+        </div>
+      </section>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="space-y-2">
           <h3 class="font-semibold text-sm">Van</h3>
