@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import type { ScheduleDay, TimelineInterval } from '../types/availability';
-defineProps<{ days: ScheduleDay[]; graphSupported: boolean; busy: boolean; token: string }>();
+defineProps<{
+  draft: boolean;
+  days: ScheduleDay[];
+  graphSupported: boolean;
+  busy: boolean;
+  token: string;
+}>();
 const emit = defineEmits<{ edit: [slot: TimelineInterval | null] }>();
 </script>
 <template>
@@ -36,8 +42,30 @@ const emit = defineEmits<{ edit: [slot: TimelineInterval | null] }>();
           <div class="w-28 shrink-0">
             <div class="text-sm font-medium">{{ day.label }}</div>
             <div class="text-xs text-muted">{{ day.date }}</div>
+            <div
+              class="text-xs"
+              :class="
+                day.difference === 'Gewijzigd'
+                  ? 'font-semibold text-orange-700 dark:text-orange-300'
+                  : 'text-muted'
+              "
+            >
+              {{ day.difference === 'Gewijzigd' ? 'Afwijkend' : day.difference }}
+            </div>
           </div>
           <div class="flex-1 space-y-1">
+            <div
+              class="relative h-4 rounded bg-slate-100 dark:bg-slate-800"
+              title="Original · alleen lezen"
+            >
+              <span
+                v-for="(slot, i) in day.original"
+                :key="i"
+                :title="slot.label"
+                class="absolute inset-y-0 bg-violet-500 rounded-sm"
+                :style="{ left: slot.from / 14.4 + '%', width: (slot.to - slot.from) / 14.4 + '%' }"
+              ></span>
+            </div>
             <div
               class="relative h-7 rounded-md bg-slate-100 dark:bg-slate-800 overflow-hidden"
               title="Unavailable Times: klik op rood om te bewerken"
@@ -60,12 +88,13 @@ const emit = defineEmits<{ edit: [slot: TimelineInterval | null] }>();
             </div>
             <div
               class="relative h-5 rounded-md bg-slate-100 dark:bg-slate-800 overflow-hidden"
-              title="Gepubliceerd rooster: alleen lezen"
+              :title="draft ? 'Concept · alleen lezen' : 'Gepubliceerd · alleen lezen'"
             >
               <div
                 v-for="(shift, i) in day.shifts"
                 :key="'s' + i"
-                class="absolute inset-y-0 bg-emerald-500 rounded-sm"
+                class="absolute inset-y-0 rounded-sm"
+                :class="draft ? 'bg-orange-500' : 'bg-emerald-500'"
                 :style="{
                   left: (shift.from / 1440) * 100 + '%',
                   width: ((shift.to - shift.from) / 1440) * 100 + '%',
@@ -76,33 +105,71 @@ const emit = defineEmits<{ edit: [slot: TimelineInterval | null] }>();
                 v-for="(activity, i) in day.activities"
                 :key="'a' + i"
                 class="absolute inset-y-0 rounded-sm"
-                :class="activity.color ? '' : 'bg-emerald-500'"
+                :class="
+                  draft
+                    ? 'bg-orange-500 border-l border-orange-200'
+                    : activity.color
+                      ? ''
+                      : 'bg-emerald-500'
+                "
                 :style="{
                   left: (activity.from / 1440) * 100 + '%',
                   width: ((activity.to - activity.from) / 1440) * 100 + '%',
-                  ...(activity.color ? { backgroundColor: activity.color } : {}),
+                  ...(!draft && activity.color ? { backgroundColor: activity.color } : {}),
                 }"
                 :title="activity.label"
                 :aria-label="activity.label"
               ></div>
+              <span
+                v-for="(slot, i) in day.conflicts"
+                :key="'c' + i"
+                :title="slot.label"
+                class="absolute inset-y-0 border border-rose-900"
+                :style="{
+                  left: slot.from / 14.4 + '%',
+                  width: (slot.to - slot.from) / 14.4 + '%',
+                  background: 'repeating-linear-gradient(135deg,#881337 0 3px,#ffe4e6 3px 6px)',
+                }"
+              ></span>
             </div>
           </div>
           <div class="w-28 shrink-0 text-[11px] text-soft text-right">
-            <div>
-              {{ day.intervals.length ? day.intervals.map((x) => x.label).join(', ') : '—' }}
-            </div>
-            <div class="text-emerald-700 dark:text-emerald-300">
+            <div class="text-violet-700 dark:text-violet-300">
               {{
-                day.shifts.length ? day.shifts.map((x) => x.label).join(', ') : 'Rooster onbekend'
+                day.original === null
+                  ? 'Original onbekend'
+                  : day.original.map((x) => x.label).join(', ') || 'Original —'
               }}
             </div>
+            <div class="text-rose-700 dark:text-rose-300">
+              {{ day.intervals.length ? day.intervals.map((x) => x.label).join(', ') : '—' }}
+            </div>
+            <div
+              :class="
+                draft
+                  ? 'text-orange-700 dark:text-orange-300'
+                  : 'text-emerald-700 dark:text-emerald-300'
+              "
+            >
+              {{
+                day.shifts.length
+                  ? day.shifts.map((x) => x.label).join(', ')
+                  : day.conflicts === null
+                    ? 'Rooster onbekend'
+                    : 'Geen dienst'
+              }}
+            </div>
+            <div v-if="day.conflicts?.length" class="font-bold text-rose-700 dark:text-rose-300">
+              {{ day.conflicts.map((x) => x.label).join(', ') }}
+            </div>
+            <div v-else-if="day.conflicts === null" class="text-muted">Conflict onbekend</div>
           </div>
         </div>
       </div>
     </div>
     <p class="text-xs text-muted">
-      Een lege balk betekent niet automatisch dat de medewerker beschikbaar of vrij is. De groene
-      balken verschijnen alleen wanneer het gepubliceerde rooster is opgehaald en herkend.
+      Een lege balk betekent niet automatisch dat de medewerker beschikbaar of vrij is. Alleen de
+      rode tijdvakken zijn bewerkbaar.
     </p>
   </div>
 </template>

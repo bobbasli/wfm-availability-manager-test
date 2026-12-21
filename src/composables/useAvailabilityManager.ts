@@ -1,3 +1,5 @@
+import { calendarSpans } from '../helpers/schedules';
+import { reviewAvailability, shiftsFor } from '../helpers/scheduleReview';
 import { useScheduleReview } from './useScheduleReview';
 import { useAuditMapping } from './useAuditMapping';
 import { computed, onMounted, ref, watch } from 'vue';
@@ -119,9 +121,32 @@ export function useAvailabilityManager() {
   const normalized = computed(() => unavailableSegments(lastResponse.value));
   const graphSupported = computed(() => lastResponse.value !== null && normalized.value !== null);
   const graphRows = computed(() => calendarDays(start.value, end.value, normalized.value ?? []));
+  const weeklySpans = computed(() => {
+    const range = localDayBounds(start.value, end.value);
+    const shifts = shiftsFor(
+      schedules.scheduleData.value,
+      agentId.value,
+      schedules.selectedSchedule.value,
+    );
+    const result = reviewAvailability(
+      schedules.originalData.value,
+      lastResponse.value,
+      shifts,
+      range,
+    );
+    return {
+      original: calendarSpans(schedules.originalAvailability.value.periods, range, 'Original'),
+      conflicts: calendarSpans(result.overlap, range, 'Conflict'),
+    };
+  });
   const scheduleRows = computed<ScheduleDay[]>(() =>
     graphRows.value.map((day) => ({
       ...day,
+      original: weeklySpans.value.original?.filter((x) => x.date === day.date) ?? null,
+      conflicts: weeklySpans.value.conflicts?.filter((x) => x.date === day.date) ?? null,
+      difference:
+        availabilityComparison.value.find((x) => x.date === day.date)?.difference ??
+        'Niet te vergelijken',
       shifts: schedules.segments.value.filter(
         (segment) => segment.date === day.date && segment.kind === 'shift',
       ),
@@ -291,14 +316,25 @@ export function useAvailabilityManager() {
     },
     { flush: 'sync' },
   );
+  let requestedSchedule: { version: number; id: string } | undefined;
+  function openReviewCalendar(id: string) {
+    const target = review.selected.value;
+    if (!target || !agents.value.some((a) => a.id === id)) return;
+    agentId.value = id;
+    activeTab.value = 'calendar';
+    resetAgentData();
+    requestedSchedule = { version: selectionVersion, id: target };
+  }
   function queueCalendarLoad() {
     if (calendarLoadQueued) return;
     calendarLoadQueued = true;
     void Promise.resolve().then(() => {
       calendarLoadQueued = false;
+      const target = requestedSchedule?.version === selectionVersion ? requestedSchedule.id : '';
+      requestedSchedule = undefined;
       if (agentId.value && token.value && !weekError.value) {
         void loadUnavailable();
-        void schedules.discoverSchedules();
+        void schedules.discoverSchedules(target);
       }
     });
   }
@@ -348,6 +384,7 @@ export function useAvailabilityManager() {
     activeTab,
     weekError,
     moveWeek,
+    openReviewCalendar,
     openEmployeeCalendar,
     calendarBusy,
     availabilityComparison,

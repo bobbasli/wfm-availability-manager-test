@@ -42,3 +42,7 @@
 - Ongepubliceerde roosters kunnen uitsluitend vergelijkingscontext zijn. Kalenderdiensten blijven expliciet gepubliceerd en alleen-lezen.
 - Verschillen van tijdvakken zijn geen blokhistorie. Eerste publicatie en unavailable created/modified/actor blijven onbekend.
 - Succesvolle PATCH invalideert capaciteit en ververst bij terugkeer; annuleringen doen dat niet. Geen automatische merge of deployment.
+
+## v0.3.5
+
+Op expliciet verzoek vervalt de eerdere beperking tot gepubliceerde diensten in de kalender. Concepten worden gecontroleerd op status, duidelijk gemarkeerd en blijven alleen-lezen. De roostercontrole en kalender gebruiken dezelfde dienstquery en overlapberekening.

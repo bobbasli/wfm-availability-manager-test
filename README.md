@@ -1,6 +1,12 @@
-# WFM Availability Manager — v0.3.4
+# WFM Availability Manager — v0.3.5
 
-Nederlandstalige Genesys Cloud Supervisor Client App met Unavailable Times-editor, gepubliceerde roosters, roosterhistorie en inzicht in beschikbare planningsruimte. Vue 3 Composition API, strikt TypeScript, Vite en Tailwind CSS. Geen eigen backend en geen client secret.
+Nederlandstalige Genesys Cloud Supervisor Client App met Unavailable Times-editor, conceptroosters, gepubliceerde roosters, roosterhistorie en inzicht in beschikbare planningsruimte. Vue 3 Composition API, strikt TypeScript, Vite en Tailwind CSS. Geen eigen backend en geen client secret.
+
+## Kalender en roostercontrole v0.3.5
+
+Kies bij **Beschikbaarheid & rooster** een rooster of klik op een medewerker in **Roostercontrole**. De week en het gecontroleerde rooster gaan mee. Paars toont Original, rood de opgeslagen onbeschikbaarheid en oranje een ongepubliceerde dienst. Arcering markeert overlap van de actuele onbeschikbaarheid met de dienst, inclusief pauzes. Een verschil met Original kan ook zonder conflict bestaan.
+
+De controle verwerkt vier medewerkers per groep en wacht vijf seconden tussen groepen. Bij een verzoeklimiet zie je welke aanvraag wacht en wanneer de automatische hervatting volgt. Laat de pagina open. Stoppen of een andere week kiezen beëindigt de controle.
 
 ## Roostercontrole v0.3.4
 
@@ -51,7 +57,7 @@ GitHub Actions voert tests, architectuurcontrole, formatteringscontrole en produ
 
 Open **Genesys-verbinding instellen** voor de OAuth Client ID en het ondersteunde regiodomein. Ook de bestaande URL-parameters `?clientId=...&region=mypurecloud.de` blijven werken. Configuratiewijzigingen melden de bestaande sessie af. Tokens blijven tabgebonden in sessionStorage.
 
-Selecteer Business Unit, Management Unit en medewerker. De kalender toont bewerkbare rode Unavailable Times en uitsluitend expliciet gepubliceerde, alleen-lezen roosters. Toevoegen, wijzigen en verwijderen vereisen bevestiging. De editor hanteert Europe/Amsterdam en weigert ongeldige of dubbelzinnige invoertijden rond zomer-/wintertijd. Roosterhistorie houdt globale en eigen agentwijzigingen apart; niet beschikbare tijdstempels worden nooit verzonnen.
+Selecteer Business Unit, Management Unit en medewerker. De kalender toont bewerkbare rode Unavailable Times en alleen-lezen conceptroosters en gepubliceerde roosters. Toevoegen, wijzigen en verwijderen vereisen bevestiging. De editor hanteert Europe/Amsterdam en weigert ongeldige of dubbelzinnige invoertijden rond zomer-/wintertijd. Roosterhistorie houdt globale en eigen agentwijzigingen apart; niet beschikbare tijdstempels worden nooit verzonnen.
 
 ## Planbare ruimte
 
@@ -77,4 +83,4 @@ De gedeelde Work Plan-response uit de ontwikkelsessie bevestigt 08:00–09:00 st
 ## Navigatie en vergelijking v0.3.1
 Capaciteit is standaard actief. Klik op een medewerkersnaam om diens kalender voor dezelfde maandagweek te openen. Beide tabs delen datumselectie en vorige/volgende week; actuele capaciteitsgegevens blijven bij terugkeer behouden. Na een bevestigde beschikbaarheidswijziging wordt capaciteit bij terugkeer vernieuwd.
 
-De kalender vergelijkt **Original** (gebruikt bij generatie van het gekozen rooster) met **Latest Saved** (actueel opgeslagen), per dag in Europe/Amsterdam. Een afzonderlijke selector ondersteunt ook ongepubliceerde roosters als vergelijkingscontext; kalenderdiensten blijven uitsluitend gepubliceerd. `consideredInScheduleGeneration=false` betekent **Niet gebruikt**, nooit automatisch beschikbaar. Dit levert geen aanmaak-/wijzigingsdatums of actor per blok. [Methode, exacte requestbody, rechten en beperkingen](docs/AVAILABILITY_COMPARISON.md). Alleen een ontwikkel-PR; deze wijziging publiceert niets.
+De kalender vergelijkt **Original** (gebruikt bij generatie van het gekozen rooster) met **Latest Saved** (actueel opgeslagen), per dag in Europe/Amsterdam. Vanaf v0.3.5 geldt dezelfde roosterkeuze voor de kalender en Original. `consideredInScheduleGeneration=false` betekent **Niet gebruikt**, nooit automatisch beschikbaar. Dit levert geen aanmaak-/wijzigingsdatums of actor per blok. [Methode, exacte requestbody, rechten en beperkingen](docs/AVAILABILITY_COMPARISON.md). Alleen een ontwikkel-PR; deze wijziging publiceert niets.

@@ -23,6 +23,11 @@ export function usePublishedSchedules(context: SelectionContext, service: Availa
   const scheduleBusy = ref(false);
   const scheduleCandidates = ref<ScheduleCandidate[]>([]);
   const selectedSchedule = ref('');
+  const isDraft = computed(() =>
+    scheduleCandidates.value.some(
+      (c) => c.id === selectedSchedule.value && c.raw.published === false,
+    ),
+  );
   const scheduleDiagnostics = ref<ScheduleDiagnostic | null>(null);
   const scheduleState = ref('Selecteer een medewerker om het rooster op te halen.');
   const activityCodes = ref<GenesysEntity[]>([]);
@@ -94,7 +99,12 @@ export function usePublishedSchedules(context: SelectionContext, service: Availa
     const bu = context.businessUnit.value,
       mu = context.managementUnit.value,
       agent = context.agentId.value;
-    if (!candidate || !bu || !mu || !agent) return;
+    if (!candidate || !bu || !mu || !agent) {
+      requestVersion++;
+      scheduleBusy.value = false;
+      scheduleState.value = 'Kies een rooster.';
+      return;
+    }
     const valid = context.snapshot(),
       version = ++requestVersion;
     const current = () => valid() && version === requestVersion;
@@ -108,8 +118,13 @@ export function usePublishedSchedules(context: SelectionContext, service: Availa
         );
       candidate.weekId = week;
       const metadata = await service.schedule(bu, week, candidate.id);
-      if (!isRecord(metadata) || !isPublished(metadata))
-        throw Error('Rooster is niet expliciet gepubliceerd volgens de metadata.');
+      if (
+        !isRecord(metadata) ||
+        metadata.id !== candidate.id ||
+        (metadata.weekDate !== undefined && metadata.weekDate !== week) ||
+        (candidate.raw.published === false ? metadata.published !== false : !isPublished(metadata))
+      )
+        throw Error('Rooster of publicatiestatus niet bevestigd. Zoek de roosters opnieuw.');
       if (!current()) return;
       scheduleDiagnostics.value = {
         scheduleId: candidate.id,
@@ -118,15 +133,35 @@ export function usePublishedSchedules(context: SelectionContext, service: Availa
         resolvedWeekId: week,
         metadata,
       };
-      const response = await service.agentSchedule(bu, week, candidate.id, mu, agent);
+      const response = await service.reviewShifts(bu, week, candidate.id, mu, [agent]);
       if (!current()) return;
+      if (
+        isRecord(response) &&
+        (response.downloadUrl || (response.status !== undefined && response.status !== 'Complete'))
+      )
+        throw Error('Diensten nog niet beschikbaar. Probeer opnieuw.');
+      const rows = agentScheduleRows(response, agent);
+      if (
+        rows.length > 1 ||
+        rows.some(
+          (row) =>
+            Array.isArray(row.shifts) &&
+            row.shifts.some(
+              (shift: unknown) =>
+                isRecord(shift) &&
+                shift.schedule != null &&
+                (!isRecord(shift.schedule) || shift.schedule.id !== candidate.id),
+            ),
+        )
+      )
+        throw Error('Roosterdiensten niet eenduidig gekoppeld.');
       scheduleData.value = response;
       scheduleDiagnostics.value = { ...scheduleDiagnostics.value, response };
       scheduleState.value = segments.value.length
         ? 'Rooster geladen.'
         : agentScheduleRows(response, agent).length
           ? 'Rooster opgehaald; geen diensten zichtbaar binnen de gekozen datums.'
-          : 'Voor deze medewerker en week is geen gepubliceerd rooster beschikbaar.';
+          : 'Voor deze medewerker en week is geen rooster beschikbaar.';
     } catch (error) {
       if (current()) {
         scheduleError.value = errorMessage(error);
@@ -136,14 +171,14 @@ export function usePublishedSchedules(context: SelectionContext, service: Availa
       if (current()) scheduleBusy.value = false;
     }
   }
-  async function runDiscovery() {
+  async function runDiscovery(preferred: string) {
     clearSchedule();
     if (!context.businessUnit.value || !context.agentId.value) return;
     const valid = context.snapshot(),
       version = ++requestVersion;
     const current = () => valid() && version === requestVersion;
     scheduleBusy.value = true;
-    scheduleState.value = 'Gepubliceerde roosters zoeken…';
+    scheduleState.value = 'Roosters zoeken…';
     void loadActivityCodes();
     try {
       const response = await service.schedules(context.businessUnit.value, context.week.value);
@@ -159,28 +194,32 @@ export function usePublishedSchedules(context: SelectionContext, service: Availa
           name: text(item.name || item.description) || 'Rooster',
           raw: item,
         }));
-      const eligible = items
-        .filter(isRecord)
-        .filter((item) => typeof item.id === 'string' && !!item.id && isPublished(item));
-      scheduleCandidates.value = eligible.map((item) => ({
-        id: text(item.id),
-        weekId: scheduleWeekId(item),
-        name: text(item.name || item.description) || 'Gepubliceerd rooster',
-        raw: item,
-      }));
-      if (comparisonCandidates.value.length === 1)
-        comparisonSchedule.value = comparisonCandidates.value[0].id;
-      if (!eligible.length) {
-        scheduleState.value =
-          'Voor deze medewerker en week is geen gepubliceerd rooster beschikbaar.';
-        return;
-      }
-      if (eligible.length === 1) {
-        selectedSchedule.value = text(eligible[0].id);
-        comparisonSchedule.value = selectedSchedule.value;
+      const all = comparisonCandidates.value;
+      scheduleCandidates.value = all.filter(
+        (c) =>
+          (isPublished(c.raw) || c.raw.published === false) &&
+          all.filter((x) => x.id === c.id).length === 1,
+      );
+      const choices = scheduleCandidates.value;
+      const published = choices.filter((c) => isPublished(c.raw));
+      const choice = preferred
+        ? choices.find((c) => c.id === preferred)
+        : published.length === 1
+          ? published[0]
+          : choices.length === 1
+            ? choices[0]
+            : undefined;
+      if (choice) {
+        selectedSchedule.value = choice.id;
+        comparisonSchedule.value = choice.id;
         await loadSchedule();
-      } else
-        scheduleState.value = `${eligible.length} gepubliceerde roosters gevonden. Kies het rooster voor deze week.`;
+      } else if (preferred)
+        scheduleState.value =
+          'Het gecontroleerde rooster is niet meer beschikbaar. Kies een rooster.';
+      else
+        scheduleState.value = choices.length
+          ? 'Kies een rooster voor deze week.'
+          : 'Geen rooster met bevestigde status beschikbaar voor deze week.';
     } catch (error) {
       if (current()) {
         scheduleError.value = errorMessage(error);
@@ -198,10 +237,10 @@ export function usePublishedSchedules(context: SelectionContext, service: Availa
       context.week.value,
     ]);
   }
-  function discoverSchedules(): Promise<void> {
-    const key = requestKey();
+  function discoverSchedules(preferred = ''): Promise<void> {
+    const key = requestKey() + preferred;
     if (discoveryPending?.key === key) return discoveryPending.promise;
-    const promise = runDiscovery();
+    const promise = runDiscovery(preferred);
     discoveryPending = { key, promise };
     void promise.finally(() => {
       if (discoveryPending?.promise === promise) discoveryPending = null;
@@ -257,10 +296,15 @@ export function usePublishedSchedules(context: SelectionContext, service: Availa
     },
     { flush: 'sync' },
   );
-  watch(selectedSchedule, (id) => {
-    if (comparisonCandidates.value.some((item) => item.id === id)) comparisonSchedule.value = id;
-  });
+  watch(
+    selectedSchedule,
+    (id) => {
+      comparisonSchedule.value = id;
+    },
+    { flush: 'sync' },
+  );
   return {
+    isDraft,
     comparisonCandidates,
     comparisonSchedule,
     originalData,

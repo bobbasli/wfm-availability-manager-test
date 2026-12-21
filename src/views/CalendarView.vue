@@ -31,7 +31,7 @@ const {
   weekError,
   moveWeek,
   calendarBusy,
-  comparisonCandidates,
+  isDraft,
   comparisonSchedule,
   originalBusy,
   originalError,
@@ -46,15 +46,14 @@ const {
       <div>
         <h2 class="text-lg font-semibold">Beschikbaarheid &amp; rooster</h2>
         <p class="text-sm text-muted">
-          Eén tijdlijn per dag · rood bewerkbaar · roosteractiviteiten in Genesys-kleuren · alleen
-          lezen
+          Eén tijdlijn per dag · alleen rode tijdvakken zijn bewerkbaar
         </p>
       </div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <button @click="loadUnavailable" :disabled="!agentId || busy" class="btn-primary">
           Beschikbaarheid verversen</button
         ><button
-          @click="discoverSchedules"
+          @click="discoverSchedules(selectedSchedule)"
           :disabled="!agentId || scheduleBusy"
           class="btn-secondary"
         >
@@ -70,19 +69,21 @@ const {
       Beschikbaarheid en rooster ophalen…
     </p>
     <div class="flex flex-wrap gap-4 text-xs">
-      <span class="flex items-center gap-2"
-        ><i class="inline-block h-3 w-3 rounded bg-rose-500"></i>Unavailable Times · bewerken</span
-      ><span class="flex items-center gap-2"
-        ><i class="inline-block h-3 w-3 rounded bg-emerald-500"></i>Gepubliceerd rooster · alleen
-        lezen</span
-      ><span class="flex items-center gap-2"
-        ><i class="inline-block h-3 w-3 rounded bg-sky-500"></i>Work Plan · nog niet gekoppeld</span
+      <span><i class="inline-block h-3 w-3 rounded bg-violet-500"></i> Original</span>
+      <span><i class="inline-block h-3 w-3 rounded bg-rose-500"></i> Latest Saved · bewerken</span>
+      <span
+        ><i
+          class="inline-block h-3 w-3 rounded"
+          :class="isDraft ? 'bg-orange-500' : 'bg-emerald-500'"
+        ></i>
+        {{ isDraft ? 'Concept · ongepubliceerd' : 'Gepubliceerde dienst' }} · alleen lezen</span
       >
+      <span>Gearceerd · conflict met dienst, inclusief pauzes</span>
     </div>
     <div class="surface-muted rounded-lg p-3 space-y-2">
       <div class="flex flex-wrap items-center gap-3">
-        <label class="text-sm font-medium"
-          >Gepubliceerd rooster
+        <label class="text-sm font-medium min-w-0 max-w-full"
+          >Rooster voor kalender en vergelijking
           <select
             v-model="selectedSchedule"
             @change="loadSchedule"
@@ -91,7 +92,8 @@ const {
           >
             <option value="">Selecteer rooster</option>
             <option v-for="x in scheduleCandidates" :key="x.id" :value="x.id">
-              {{ x.name }} · {{ x.weekId || 'week onbekend' }}
+              {{ x.raw.published === false ? 'Concept' : 'Gepubliceerd' }} · {{ x.name }} ·
+              {{ x.weekId || 'week onbekend' }}
             </option>
           </select></label
         ><span class="text-xs text-soft">{{ scheduleBusy ? 'Ophalen…' : scheduleState }}</span>
@@ -103,7 +105,12 @@ const {
         {{ scheduleError }}
       </p>
     </div>
-    <ScheduleHistory v-if="selectedSchedule" :history="scheduleHistory" />
+    <p
+      v-if="isDraft"
+      class="rounded-lg bg-orange-100 text-orange-950 dark:bg-orange-950 dark:text-orange-200 p-3 text-sm font-semibold"
+    >
+      Conceptrooster · nog niet gepubliceerd
+    </p>
     <p v-if="!lastResponse" class="surface-muted rounded-lg p-4 text-muted text-sm">
       Selecteer een medewerker; de tijdvakken worden automatisch opgehaald.
     </p>
@@ -115,16 +122,17 @@ const {
       onderaan.
     </div>
     <WeekTimeline
+      :draft="isDraft"
       :days="scheduleRows"
       :graph-supported="graphSupported"
       :busy="busy"
       :token="token"
       @edit="openEditor"
     />
+    <ScheduleHistory v-if="selectedSchedule" :history="scheduleHistory" />
     <UnavailableComparison
       v-model="comparisonSchedule"
       :days="availabilityComparison"
-      :candidates="comparisonCandidates"
       :busy="originalBusy"
       :error="originalError"
       :reason="originalAvailability.reason"

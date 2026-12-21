@@ -143,14 +143,80 @@ it('verwerpt een late reactie na weekwisseling', async () => {
   expect(review.rows.value).toEqual([]);
   expect(review.busy.value).toBe(false);
 });
-it('respecteert Retry-After', async () => {
-  const { review, request } = setup(async () => {
-    throw new GenesysHttpError(429, 'Limiet', Date.now() + 5000);
-  });
-  await review.run(true);
-  review.selected.value = 's';
-  await review.run(false);
-  await review.run(false);
-  expect(request).toHaveBeenCalledTimes(2);
-  expect(review.message.value).toContain('Wacht');
+it('begrenst herhaling en respecteert Retry-After', async () => {
+  vi.useFakeTimers();
+  try {
+    const { review, request } = setup(async () => {
+      throw new GenesysHttpError(429, 'Limiet', Date.now() + 5000);
+    });
+    await review.run(true);
+    review.selected.value = 's';
+    const task = review.run(false);
+    await vi.advanceTimersByTimeAsync(15000);
+    await task;
+    await review.run(false);
+    expect(request).toHaveBeenCalledTimes(5);
+    expect(review.message.value).toContain('Wacht');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+it('hervat na vijf medewerkers bij precies het geweigerde verzoek', async () => {
+  vi.useFakeTimers();
+  try {
+    let originals = 0;
+    const { ctx, review, request } = setup(async (path) => {
+      if (path.endsWith('/schedules/s')) return candidate;
+      if (path.endsWith('/agentschedules/query')) return response;
+      if (path.endsWith('/unavailabletimes/query')) return latest;
+      if (++originals === 6) throw new GenesysHttpError(429, 'Limiet', Date.now() + 24000);
+      return original;
+    });
+    ctx.agents.value = Array.from({ length: 7 }, (_, i) => ({ id: String(i) }));
+    await review.run(true);
+    review.selected.value = 's';
+    const task = review.run(false);
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(review.rows.value).toHaveLength(4);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(review.rows.value).toHaveLength(5);
+    expect(review.message.value).toContain('Original');
+    expect(review.message.value).toContain('24 s');
+    await vi.advanceTimersByTimeAsync(23999);
+    expect(originals).toBe(6);
+    await vi.advanceTimersByTimeAsync(1);
+    await task;
+    expect(originals).toBe(8);
+    expect(review.rows.value.map((r) => r.id)).toEqual(ctx.agents.value.map((a) => a.id));
+    expect(request.mock.calls.filter(([p]) => p.endsWith('/unavailabletimes/query'))).toHaveLength(
+      7,
+    );
+    expect(
+      request.mock.calls.filter(([p]) => p.endsWith('/agentschedules/query')).map((c) => c[2]),
+    ).toEqual([
+      { managementUnitId: 'mu', userIds: ['0', '1', '2', '3'] },
+      { managementUnitId: 'mu', userIds: ['4', '5', '6'] },
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+it('annuleert het aftellen zonder vervolgverzoeken', async () => {
+  vi.useFakeTimers();
+  try {
+    const { review, request } = setup(async () => {
+      throw new GenesysHttpError(429, 'Limiet');
+    });
+    await review.run(true);
+    review.selected.value = 's';
+    const task = review.run(false);
+    await vi.advanceTimersByTimeAsync(1000);
+    review.cancel();
+    await task;
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(review.message.value).toContain('gestopt');
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { AvailabilityComparisonDay, ScheduleCandidate } from '../types/availability';
+import type { AvailabilityComparisonDay } from '../types/availability';
 defineProps<{
   days: AvailabilityComparisonDay[];
-  candidates: ScheduleCandidate[];
+
   busy: boolean;
   error: string;
   reason: string | null;
@@ -18,19 +18,6 @@ const schedule = defineModel<string>({ required: true });
       <strong>Original</strong> zijn de onbeschikbare perioden die bij de generatie van het gekozen
       rooster zijn gebruikt. <strong>Latest Saved</strong> zijn de actueel opgeslagen perioden. Dit
       zijn geen aanmaak- of wijzigingsdatums.
-    </p>
-    <label class="block text-sm font-medium"
-      >Rooster voor vergelijking (ook ongepubliceerd)
-      <select v-model="schedule" class="input mt-1" :disabled="!candidates.length">
-        <option value="">Selecteer vergelijkingsrooster</option>
-        <option v-for="candidate in candidates" :key="candidate.id" :value="candidate.id">
-          {{ candidate.name }} · {{ candidate.weekId || 'startweek onbekend' }}
-        </option>
-      </select>
-    </label>
-    <p class="text-xs text-soft">
-      Deze keuze bepaalt alleen de vergelijking. De kalender toont uitsluitend gepubliceerde
-      roosterdiensten.
     </p>
     <p v-if="busy" role="status" class="text-sm">Original ophalen…</p>
     <p v-else-if="error" role="alert" class="text-sm text-amber-800 dark:text-amber-300">
